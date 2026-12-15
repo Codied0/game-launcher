@@ -6,6 +6,7 @@ import { Hints } from '../components/Hints'
 import { useInput } from '../input/bus'
 import { focusFirst } from '../input/focus'
 import { useInputMode } from '../input/mode'
+import { useUi } from '../ui'
 
 type Filter = 'all' | 'fav' | Source
 
@@ -22,10 +23,14 @@ let lastFocusId: string | null = null
 let lastFilter: Filter = 'all'
 
 export function Home({ games, loading, onOpen, onBackground, onSettings }: Props): React.JSX.Element {
+  const { launch } = useUi()
   const [filter, setFilter] = useState<Filter>(lastFilter)
-  const [focused, setFocused] = useState<Game | null>(null)
+  // Nur die ID merken und das Spiel immer frisch aus der Liste holen –
+  // sonst bleibt nach einer Änderung (z. B. Favorit) eine veraltete Kopie stehen
+  const [focusedId, setFocusedId] = useState<string | null>(null)
   const mode = useInputMode()
   const visible = useMemo(() => games.filter((g) => !g.hidden), [games])
+  const focused = useMemo(() => games.find((g) => g.id === focusedId) ?? null, [games, focusedId])
 
   const filters = useMemo<Filter[]>(() => {
     const f: Filter[] = ['all']
@@ -61,9 +66,10 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
     return () => cancelAnimationFrame(t)
   }, [list.length, recent.length])
 
+  const background = focused?.hero ?? focused?.cover
   useEffect(() => {
-    onBackground(focused?.hero ?? focused?.cover)
-  }, [focused, onBackground])
+    onBackground(background)
+  }, [background, onBackground])
 
   const switchFilter = (dir: 1 | -1): void => {
     const i = filters.indexOf(filter)
@@ -85,7 +91,7 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
       return true
     }
     if (a === 'x' && focused) {
-      void window.api.launch(focused.id)
+      void launch(focused.id)
       return true
     }
     return false
@@ -93,7 +99,7 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
 
   const onFocusTile = (row: string) => (g: Game) => {
     lastFocusId = `${row}:${g.id}`
-    setFocused(g)
+    setFocusedId(g.id)
   }
 
   const label = (f: Filter): string => (f === 'all' ? 'Alle' : f === 'fav' ? '★ Favoriten' : SOURCE_LABELS[f])

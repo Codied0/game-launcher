@@ -10,7 +10,8 @@ export const SOURCE_LABELS: Record<Source, string> = {
 }
 
 export interface LaunchInfo {
-  type: 'url' | 'exe'
+  /** url = Store-Link, exe = Programm direkt starten, open = über Windows öffnen (.bat, .lnk) */
+  type: 'url' | 'exe' | 'open'
   target: string
   args?: string[]
   cwd?: string
@@ -82,6 +83,8 @@ export interface FsListing {
 
 export type PowerAction = 'shutdown' | 'restart'
 
+export type LaunchResult = { ok: true } | { ok: false; error: string }
+
 export interface UpdateState {
   status: 'idle' | 'checking' | 'none' | 'downloading' | 'ready' | 'error'
   /** Installierte Version */
@@ -95,7 +98,7 @@ export interface UpdateState {
 export interface LauncherApi {
   getGames(): Promise<Game[]>
   rescan(): Promise<Game[]>
-  launch(id: string): Promise<void>
+  launch(id: string): Promise<LaunchResult>
   updateGame(id: string, patch: UserGameData): Promise<void>
   addManualGame(game: Omit<ManualGame, 'id'>): Promise<void>
   removeManualGame(id: string): Promise<void>

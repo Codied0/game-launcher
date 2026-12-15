@@ -1,9 +1,9 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { execFile } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { FsEntry, FsListing, ManualGame, PowerAction, Settings, UserGameData } from '../shared/types'
+import type { FsEntry, FsListing, LaunchResult, ManualGame, PowerAction, Settings, UserGameData } from '../shared/types'
 import { handleCoverProtocol, registerCoverScheme, resetOnlineAttempts } from './covers'
 import { getRunning, initLauncher, killRunning, launchGame, stopLauncher } from './launcher'
 import { getGames, getScanned, onLibraryChanged, rebuild, rescan } from './library'
@@ -34,7 +34,7 @@ function createWindow(): void {
     title: 'Game Launcher',
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       backgroundThrottling: false
     }
   })
@@ -110,14 +110,20 @@ function registerIpc(): void {
     resetOnlineAttempts()
     return rescan()
   })
-  ipcMain.handle('game:launch', async (_e, id: string) => {
+  ipcMain.handle('game:launch', async (_e, id: string): Promise<LaunchResult> => {
     const game = getScanned(id)
-    if (!game) return
+    if (!game) return { ok: false, error: 'Spiel nicht gefunden – bitte neu suchen.' }
+    try {
+      await launchGame(game)
+    } catch (err) {
+      return { ok: false, error: (err as Error).message }
+    }
+    // Erst nach erfolgreichem Start als "zuletzt gespielt" merken
     const s = loadSettings()
     s.userData[id] = { ...s.userData[id], lastPlayed: Date.now() }
     saveSettings()
     await rebuild()
-    await launchGame(game)
+    return { ok: true }
   })
   ipcMain.handle('game:update', async (_e, id: string, patch: UserGameData) => {
     const s = loadSettings()
@@ -127,7 +133,20 @@ function registerIpc(): void {
   })
   ipcMain.handle('manual:add', async (_e, g: Omit<ManualGame, 'id'>) => {
     const s = loadSettings()
-    s.manualGames.push({ ...g, id: `manual:${crypto.randomUUID()}` })
+    const entry = { ...g }
+    // Verknüpfungen auflösen, damit das echte Programm gestartet und überwacht wird
+    if (entry.exe.toLowerCase().endsWith('.lnk')) {
+      try {
+        const link = shell.readShortcutLink(entry.exe)
+        if (link.target && fs.existsSync(link.target)) {
+          entry.exe = link.target
+          if (!entry.args.trim() && link.args) entry.args = link.args
+        }
+      } catch {
+        /* Verknüpfung nicht lesbar – wird dann über Windows geöffnet */
+      }
+    }
+    s.manualGames.push({ ...entry, id: `manual:${crypto.randomUUID()}` })
     saveSettings()
     await rescan()
   })
@@ -213,7 +232,7 @@ app.whenReady().then(async () => {
       width: 1920,
       height: 1080,
       backgroundColor: '#0b0e14',
-      webPreferences: { preload: path.join(__dirname, '../preload/index.js'), sandbox: false }
+      webPreferences: { preload: path.join(__dirname, '../preload/index.js'), sandbox: true }
     })
     await win.loadFile(path.join(__dirname, '../renderer/index.html'), {
       query: { page: process.argv[shotIdx + 2] ?? '', input: process.argv[shotIdx + 3] ?? '' }

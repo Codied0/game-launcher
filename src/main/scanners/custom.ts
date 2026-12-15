@@ -8,7 +8,7 @@ import type { ScanResult } from './index'
 const NOT_A_GAME =
   /unins|uninstall|setup|installer|redist|dxsetup|dxwebsetup|directx|crashhandler|crashreport|crashpad|bugreport|errorreport|prereq|dotnet|oalinst|physx|easyanticheat|battleye|^be_|cefprocess|webhelper|helper\.exe$|updater|launcherpatcher|quicksfv|notification_helper|^7z|^python|^java|touchup|cleanup|dedicatedserver/i
 
-function findMainExe(dir: string): string | null {
+export function findMainExe(dir: string): string | null {
   let best: { file: string; size: number } | null = null
   const walk = (d: string, depth: number): void => {
     let entries: fs.Dirent[]
@@ -72,6 +72,12 @@ export function manualToScanned(manual: ManualGame[]): ScannedGame[] {
     source: 'manual' as const,
     name: m.name,
     installDir: path.dirname(m.exe),
-    launch: { type: 'exe' as const, target: m.exe, args: splitArgs(m.args), cwd: path.dirname(m.exe) }
+    // .exe direkt starten; .bat/.lnk & Co. kann nur Windows selbst öffnen
+    launch: {
+      type: m.exe.toLowerCase().endsWith('.exe') ? ('exe' as const) : ('open' as const),
+      target: m.exe,
+      args: splitArgs(m.args),
+      cwd: path.dirname(m.exe)
+    }
   }))
 }

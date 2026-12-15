@@ -1,5 +1,6 @@
 import { shell } from 'electron'
 import { execFile, spawn } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import type { RunningState, ScannedGame } from '../shared/types'
 import { loadSettings } from './store'
@@ -38,21 +39,62 @@ export function getRunning(): RunningState | null {
   return session ? { id: session.game.id, name: session.game.name, detected: session.detected } : null
 }
 
+const STORE_NAMES: Record<string, string> = {
+  steam: 'Steam',
+  'com.epicgames.launcher': 'Epic Games Launcher',
+  uplay: 'Ubisoft Connect'
+}
+
+/** Startet das Programm und wartet, bis Windows den Start bestätigt oder ablehnt. */
+function spawnDetached(target: string, args: string[], cwd: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let child: ReturnType<typeof spawn>
+    try {
+      child = spawn(target, args, { cwd, detached: true, stdio: 'ignore', windowsHide: false })
+    } catch (err) {
+      return reject(err)
+    }
+    child.once('spawn', () => {
+      child.unref()
+      resolve()
+    })
+    child.once('error', reject)
+  })
+}
+
+/**
+ * Startet ein Spiel. Wirft einen Fehler mit verständlicher Meldung, wenn das nicht klappt –
+ * dann wird weder minimiert noch eine Überwachung begonnen.
+ */
 export async function launchGame(game: ScannedGame): Promise<void> {
-  if (session) endSession(false)
   const { launch } = game
   if (launch.type === 'url') {
-    await shell.openExternal(launch.target)
+    const scheme = launch.target.split(':')[0]
+    try {
+      await shell.openExternal(launch.target)
+    } catch {
+      throw new Error(`${STORE_NAMES[scheme] ?? scheme} konnte nicht geöffnet werden – ist der Launcher installiert?`)
+    }
   } else {
-    const child = spawn(launch.target, launch.args ?? [], {
-      cwd: launch.cwd || path.dirname(launch.target),
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: false
-    })
-    child.on('error', (err) => console.error('[launch]', err))
-    child.unref()
+    if (!fs.existsSync(launch.target)) throw new Error(`Datei nicht gefunden: ${launch.target}`)
+    if (launch.type === 'open') {
+      const err = await shell.openPath(launch.target)
+      if (err) throw new Error(`Start fehlgeschlagen: ${err}`)
+    } else {
+      try {
+        await spawnDetached(launch.target, launch.args ?? [], launch.cwd || path.dirname(launch.target))
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code
+        throw new Error(
+          code === 'EACCES' || code === 'EPERM'
+            ? 'Keine Berechtigung zum Starten (eventuell als Administrator nötig).'
+            : `Start fehlgeschlagen (${code ?? (err as Error).message})`
+        )
+      }
+    }
   }
+
+  if (session) endSession(false)
   session = { game, startedAt: Date.now(), detected: false, lastSeen: 0, pids: [] }
   hooks.onStateChanged(getRunning())
   watcher.start()
@@ -64,7 +106,7 @@ export async function launchGame(game: ScannedGame): Promise<void> {
 function matches(game: ScannedGame, snap: WatchSnapshot): number[] {
   const dirs: string[] = []
   if (game.installDir) dirs.push(game.installDir)
-  if (game.launch.type === 'exe') dirs.push(path.dirname(game.launch.target))
+  if (game.launch.type !== 'url') dirs.push(path.dirname(game.launch.target))
   return snap.processes.filter((p) => dirs.some((d) => isInside(p.path, d))).map((p) => p.pid)
 }
 

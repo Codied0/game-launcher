@@ -27,9 +27,20 @@ export function loadSettings(): Settings {
     settings = { ...DEFAULTS, ...raw, userData: raw.userData ?? {} }
   } catch {
     firstRun = !fs.existsSync(file())
+    if (!firstRun) backupBrokenFile()
     settings = structuredClone(DEFAULTS)
   }
   return settings!
+}
+
+/** Unlesbare Einstellungen nicht stillschweigend überschreiben, sondern daneben sichern. */
+function backupBrokenFile(): void {
+  try {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    fs.copyFileSync(file(), file().replace(/\.json$/, `.broken-${stamp}.json`))
+  } catch {
+    /* Sichern fehlgeschlagen – dann wenigstens weiterlaufen */
+  }
 }
 
 export function isFirstRun(): boolean {

@@ -3,50 +3,49 @@ import { execFile } from 'node:child_process'
 export type RegValues = Record<string, string>
 
 /**
- * Liest einen Registry-Schlüssel mit `reg query`.
- * Rückgabe: Map Schlüsselpfad -> Werte. Mit recursive auch alle Unterschlüssel.
+ * Registry wird per PowerShell mit UTF-8-Ausgabe gelesen.
+ * `reg query` gibt Text in der OEM-Codepage aus; Umlaute und ™/® kämen dann verstümmelt an.
  */
-export function regQuery(key: string, recursive = false): Promise<Record<string, RegValues>> {
+function runPowerShell(script: string): Promise<string> {
   return new Promise((resolve) => {
-    const args = ['query', key]
-    if (recursive) args.push('/s')
-    execFile('reg', args, { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => {
-      if (err && !stdout) return resolve({})
-      const result: Record<string, RegValues> = {}
-      let current: RegValues | null = null
-      for (const line of stdout.split(/\r?\n/)) {
-        if (line.startsWith('HKEY_')) {
-          current = {}
-          result[line.trim()] = current
-          continue
-        }
-        const m = /^ {4}(.*?) {4}(REG_[A-Z_]+)(?: {4}(.*))?$/.exec(line)
-        if (m && current) {
-          const [, name, type, value = ''] = m
-          current[name] = type === 'REG_DWORD' || type === 'REG_QWORD' ? String(parseInt(value, 16)) : value
-        }
-      }
-      resolve(result)
-    })
+    execFile(
+      'powershell.exe',
+      ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      { windowsHide: true, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8' },
+      (_err, stdout) => resolve(stdout ?? '')
+    )
   })
 }
 
-export async function regGet(key: string, name: string): Promise<string | undefined> {
-  const res = await regQuery(key)
-  const values = Object.values(res)[0]
-  return values?.[name]
+/** HKLM\... / HKCU\... in einen PowerShell-Pfad umwandeln (einfache Anführungszeichen maskiert). */
+export function toPsPath(key: string): string {
+  const full = key.replace(/^HKLM\\/i, 'HKEY_LOCAL_MACHINE\\').replace(/^HKCU\\/i, 'HKEY_CURRENT_USER\\')
+  return `'Registry::${full.replace(/'/g, "''")}'`
 }
 
-/** Gibt die direkten Unterschlüssel samt Werten zurück (rekursive Abfrage, eine Ebene tief gefiltert). */
-export async function regSubkeys(key: string): Promise<Record<string, RegValues>> {
-  const all = await regQuery(key, true)
-  const prefix = key.toUpperCase().replace(/^HKLM\\/, 'HKEY_LOCAL_MACHINE\\').replace(/^HKCU\\/, 'HKEY_CURRENT_USER\\') + '\\'
-  const out: Record<string, RegValues> = {}
-  for (const [k, v] of Object.entries(all)) {
-    const upper = k.toUpperCase()
-    if (!upper.startsWith(prefix)) continue
-    const rest = k.slice(prefix.length)
-    if (rest && !rest.includes('\\')) out[rest] = v
+const VALUES_OF = `function V($k){ $o=@{}; foreach($n in $k.GetValueNames()){ $o[$n]=[string]$k.GetValue($n) }; $o }`
+
+function parseJson<T>(text: string, fallback: T): T {
+  try {
+    return text.trim() ? (JSON.parse(text) as T) : fallback
+  } catch {
+    return fallback
   }
-  return out
+}
+
+export async function regGet(key: string, name: string): Promise<string | undefined> {
+  const script =
+    `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${VALUES_OF}; ` +
+    `$k = Get-Item -LiteralPath ${toPsPath(key)} -ErrorAction SilentlyContinue; if ($k) { V $k | ConvertTo-Json -Compress }`
+  const values = parseJson<RegValues>(await runPowerShell(script), {})
+  return values[name]
+}
+
+/** Alle direkten Unterschlüssel mit ihren Werten. */
+export async function regSubkeys(key: string): Promise<Record<string, RegValues>> {
+  const script =
+    `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${VALUES_OF}; $r=@{}; ` +
+    `Get-ChildItem -LiteralPath ${toPsPath(key)} -ErrorAction SilentlyContinue | ForEach-Object { $r[$_.PSChildName] = V $_ }; ` +
+    `$r | ConvertTo-Json -Depth 3 -Compress`
+  return parseJson<Record<string, RegValues>>(await runPowerShell(script), {})
 }

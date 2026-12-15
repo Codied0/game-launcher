@@ -63,6 +63,12 @@ export function App(): React.JSX.Element {
     }
   }, [])
 
+  const showToast = useCallback((text: string, ms: number) => {
+    setToast(text)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), ms)
+  }, [])
+
   const update = useUpdateState()
   const runningRef = useRef(running)
   runningRef.current = running
@@ -81,13 +87,14 @@ export function App(): React.JSX.Element {
       prompt: (req) => new Promise((resolve) => setKeyboard({ req, resolve })),
       pickPath: (mode, title) => new Promise((resolve) => setPicker({ req: { mode, title }, resolve })),
       confirm: (text, label = 'OK') => new Promise((resolve) => setConfirm({ req: { text, label }, resolve })),
-      toast: (text) => {
-        setToast(text)
-        window.clearTimeout(toastTimer.current)
-        toastTimer.current = window.setTimeout(() => setToast(null), 3000)
+      toast: (text) => showToast(text, 3000),
+      launch: async (id) => {
+        const res = await window.api.launch(id)
+        if (!res.ok) showToast(`⚠ ${res.error}`, 6000)
+        return res.ok
       }
     }),
-    []
+    [showToast]
   )
 
   // Einmal Bescheid geben, sobald ein Update bereitliegt

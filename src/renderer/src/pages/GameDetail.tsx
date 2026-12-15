@@ -79,7 +79,7 @@ export function GameDetail({ game, running, onBack, onBackground }: Props): Reac
                 ▶ Zurück zum Spiel
               </button>
             ) : (
-              <button data-focusable data-autofocus className="btn play" onClick={() => window.api.launch(game.id)}>
+              <button data-focusable data-autofocus className="btn play" onClick={() => ui.launch(game.id)}>
                 ▶ Spielen
               </button>
             )}

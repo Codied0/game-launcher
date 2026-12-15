@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FsListing } from '../../../shared/types'
 import { focusFirst } from '../input/focus'
+import { Hints } from './Hints'
 import { Modal } from './Modal'
 
 interface Props {
@@ -70,11 +71,14 @@ export function FileBrowser({ mode, title, onDone }: Props): React.JSX.Element {
           </button>
         ))}
       </div>
-      <div className="hints small">
-        <span><b className="btn-a">A</b> Öffnen / Wählen</span>
-        <span><b className="btn-b">B</b> Nach oben</span>
-        <span><b className="btn-x">X</b> Abbrechen</span>
-      </div>
+      <Hints
+        className="small"
+        items={[
+          { action: 'a', label: 'Öffnen / Wählen' },
+          { action: 'b', label: 'Nach oben' },
+          { action: 'x', label: 'Abbrechen' }
+        ]}
+      />
     </Modal>
   )
 }

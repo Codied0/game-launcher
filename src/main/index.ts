@@ -143,6 +143,7 @@ function registerIpc(): void {
     const keyChanged = patch.steamGridDbKey !== undefined && patch.steamGridDbKey !== s.steamGridDbKey
     if (patch.customPaths) s.customPaths = patch.customPaths
     if (patch.steamGridDbKey !== undefined) s.steamGridDbKey = patch.steamGridDbKey
+    if (patch.returnCombo !== undefined) s.returnCombo = patch.returnCombo
     if (patch.autostart !== undefined) {
       s.autostart = patch.autostart
       applyAutostart(s.autostart)
@@ -189,7 +190,9 @@ app.whenReady().then(async () => {
       backgroundColor: '#0b0e14',
       webPreferences: { preload: path.join(__dirname, '../preload/index.js'), sandbox: false }
     })
-    await win.loadFile(path.join(__dirname, '../renderer/index.html'), { query: { page: process.argv[shotIdx + 2] ?? '' } })
+    await win.loadFile(path.join(__dirname, '../renderer/index.html'), {
+      query: { page: process.argv[shotIdx + 2] ?? '', input: process.argv[shotIdx + 3] ?? '' }
+    })
     await rescan()
     await new Promise((r) => setTimeout(r, 2500))
     fs.writeFileSync(out, (await win.webContents.capturePage()).toPNG())

@@ -8,6 +8,7 @@ const DEFAULTS: Settings = {
   manualGames: [],
   steamGridDbKey: '',
   autostart: true,
+  returnCombo: true,
   userData: {}
 }
 

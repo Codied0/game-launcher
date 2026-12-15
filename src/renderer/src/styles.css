@@ -29,8 +29,11 @@ body,
   user-select: none;
 }
 
-body.pad-mode,
-body.pad-mode * {
+/* Mauszeiger nur bei Mausbedienung zeigen */
+body[data-input='pad'],
+body[data-input='pad'] *,
+body[data-input='keyboard'],
+body[data-input='keyboard'] * {
   cursor: none !important;
 }
 
@@ -105,11 +108,32 @@ button:focus {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 
-.topbar-right {
+.topbar-right,
+.topbar-left {
   display: flex;
   align-items: center;
   gap: 22px;
   font-size: 20px;
+}
+
+.topbar-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+  font-size: 16px;
+  transition: background 0.12s;
+}
+
+.topbar-btn.icon {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.topbar-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .clock {
@@ -150,47 +174,71 @@ button:focus {
   margin: 8px 0 24px;
 }
 
+/* ---------- Tastenhinweise ---------- */
 .hints {
   display: flex;
   justify-content: flex-end;
-  gap: 28px;
-  padding: 16px 56px 22px;
+  align-items: center;
+  gap: 30px;
+  min-height: 72px;
+  padding: 14px 56px 20px;
   font-size: 16px;
-  color: var(--muted);
+  font-weight: 500;
+  color: #c3cad8;
 }
 
 .hints.small {
-  padding: 18px 0 0;
+  min-height: 0;
+  padding: 20px 0 0;
   font-size: 14px;
   justify-content: center;
+  gap: 24px;
 }
 
-.hints span {
+.hint {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
 }
 
-.hints b {
-  display: inline-grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 14px;
-  font-size: 13px;
-  color: #fff;
-  background: #3a4252;
-}
-
-.hints b + b {
+.hint .glyph + .glyph,
+.hint .keycap + .keycap {
   margin-left: -4px;
 }
 
-.btn-a { background: #3aa655 !important; }
-.btn-b { background: #d9434f !important; }
-.btn-x { background: #2f6fde !important; }
-.btn-y { background: #d9a72b !important; color: #1b1b1b !important; }
+.glyph {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font: 600 13px 'Segoe UI', sans-serif;
+  color: #e6e9f0;
+  background: linear-gradient(180deg, #3a3f4a, #2a2e37);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom-width: 3px;
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+}
+
+.hint-click {
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  transition: background 0.12s;
+}
+
+.hint-click:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
 
 /* ---------- Bibliothek ---------- */
 .filters {
@@ -213,13 +261,13 @@ button:focus {
   color: var(--text);
 }
 
-.bumper {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: #3a4252;
-  color: #cfd6e4;
+.filters .glyph,
+.filters .keycap {
+  margin: 0 6px;
+}
+
+.filter:hover {
+  color: var(--text);
 }
 
 .scroller {
@@ -406,6 +454,12 @@ button:focus {
   transform: scale(1.03);
 }
 
+/* Mit der Maus: Fokusrahmen nur beim Darüberfahren, nicht dauerhaft nach dem Klick */
+body[data-input='mouse'] :is(.btn, .menu-item, .fb-entry, .key, .toggle):focus:not(:hover) {
+  box-shadow: none;
+  transform: none;
+}
+
 .btn:hover,
 .menu-item:hover,
 .fb-entry:hover,
@@ -553,6 +607,26 @@ button:focus {
   flex-direction: column;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   animation: pop 0.16s ease;
+}
+
+.modal {
+  position: relative;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
 }
 
 .modal-title {

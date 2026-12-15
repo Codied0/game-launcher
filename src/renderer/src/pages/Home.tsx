@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SOURCE_LABELS, type Game, type Source } from '../../../shared/types'
 import { GameTile } from '../components/GameTile'
+import { Glyph } from '../components/Glyph'
+import { Hints } from '../components/Hints'
 import { useInput } from '../input/bus'
 import { focusFirst } from '../input/focus'
+import { useInputMode } from '../input/mode'
 
 type Filter = 'all' | 'fav' | Source
 
@@ -21,6 +24,7 @@ let lastFilter: Filter = 'all'
 export function Home({ games, loading, onOpen, onBackground, onSettings }: Props): React.JSX.Element {
   const [filter, setFilter] = useState<Filter>(lastFilter)
   const [focused, setFocused] = useState<Game | null>(null)
+  const mode = useInputMode()
   const visible = useMemo(() => games.filter((g) => !g.hidden), [games])
 
   const filters = useMemo<Filter[]>(() => {
@@ -64,7 +68,11 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
   const switchFilter = (dir: 1 | -1): void => {
     const i = filters.indexOf(filter)
     const next = filters[(i + dir + filters.length) % filters.length]
-    setFilter(next)
+    selectFilter(next)
+  }
+
+  const selectFilter = (f: Filter): void => {
+    setFilter(f)
     lastFocusId = null
     requestAnimationFrame(() => focusFirst())
   }
@@ -93,13 +101,19 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
   return (
     <div className="page home">
       <div className="filters">
-        <span className="bumper">LB</span>
+        {mode !== 'mouse' && <Glyph action="lb" mode={mode} />}
         {filters.map((f) => (
-          <button key={f} className={`filter ${f === filter ? 'active' : ''}`} onClick={() => setFilter(f)} tabIndex={-1}>
+          <button
+            key={f}
+            className={`filter ${f === filter ? 'active' : ''}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => selectFilter(f)}
+            tabIndex={-1}
+          >
             {label(f)}
           </button>
         ))}
-        <span className="bumper">RB</span>
+        {mode !== 'mouse' && <Glyph action="rb" mode={mode} />}
       </div>
 
       {visible.length === 0 ? (
@@ -139,13 +153,15 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
         </div>
       )}
 
-      <footer className="hints">
-        <span><b className="btn-a">A</b> Details</span>
-        <span><b className="btn-x">X</b> Sofort spielen</span>
-        <span><b className="btn-y">Y</b> {focused?.favorite ? 'Favorit entfernen' : 'Favorit'}</span>
-        <span><b className="btn-lb">LB</b><b className="btn-lb">RB</b> Filter</span>
-        <span><b className="btn-start">≡</b> Menü</span>
-      </footer>
+      <Hints
+        items={[
+          { action: 'a', label: 'Details' },
+          { action: 'x', label: 'Sofort spielen' },
+          { action: 'y', label: focused?.favorite ? 'Favorit entfernen' : 'Favorit' },
+          { action: ['lb', 'rb'], label: 'Filter' },
+          { action: 'start', label: 'Menü' }
+        ]}
+      />
     </div>
   )
 }

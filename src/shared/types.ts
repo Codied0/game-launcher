@@ -56,6 +56,8 @@ export interface Settings {
   manualGames: ManualGame[]
   steamGridDbKey: string
   autostart: boolean
+  /** Select + Start während eines Spiels holt den Launcher nach vorne. */
+  returnCombo: boolean
   userData: Record<string, UserGameData>
 }
 

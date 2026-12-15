@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { SOURCE_LABELS, type Game, type RunningState } from '../../../shared/types'
 import { gradientFor } from '../components/GameTile'
+import { Hints } from '../components/Hints'
 import { useInput } from '../input/bus'
 import { focusFirst } from '../input/focus'
 import { useUi } from '../ui'
@@ -99,11 +100,13 @@ export function GameDetail({ game, running, onBack, onBackground }: Props): Reac
           </div>
         </div>
       </div>
-      <footer className="hints">
-        <span><b className="btn-a">A</b> Auswählen</span>
-        <span><b className="btn-y">Y</b> Favorit</span>
-        <span><b className="btn-b">B</b> Zurück</span>
-      </footer>
+      <Hints
+        items={[
+          { action: 'a', label: 'Auswählen' },
+          { action: 'y', label: 'Favorit' },
+          { action: 'b', label: 'Zurück' }
+        ]}
+      />
     </div>
   )
 }

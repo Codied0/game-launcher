@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Game, Settings as SettingsData } from '../../../shared/types'
+import { Hints } from '../components/Hints'
 import { useInput } from '../input/bus'
 import { focusFirst } from '../input/focus'
 import { useUi } from '../ui'
@@ -125,7 +126,15 @@ export function Settings({ games, onBack, onOpenGame }: Props): React.JSX.Elemen
               {s.autostart ? 'An' : 'Aus'}
             </button>
           </div>
-          <p className="muted">Während ein Spiel läuft: Select + Start 1 Sekunde gedrückt halten öffnet den Launcher.</p>
+          <div className="setting-row">
+            <span>
+              Rückkehr-Kombination
+              <span className="muted"> – während eines Spiels Select + Start 1 Sekunde halten, um den Launcher zu öffnen</span>
+            </span>
+            <button data-focusable className={`toggle ${s.returnCombo ? 'on' : ''}`} onClick={() => save({ returnCombo: !s.returnCombo })}>
+              {s.returnCombo ? 'An' : 'Aus'}
+            </button>
+          </div>
         </section>
 
         <section className="card">
@@ -141,10 +150,12 @@ export function Settings({ games, onBack, onOpenGame }: Props): React.JSX.Elemen
           ))}
         </section>
       </div>
-      <footer className="hints">
-        <span><b className="btn-a">A</b> Auswählen</span>
-        <span><b className="btn-b">B</b> Zurück</span>
-      </footer>
+      <Hints
+        items={[
+          { action: 'a', label: 'Auswählen' },
+          { action: 'b', label: 'Zurück' }
+        ]}
+      />
     </div>
   )
 }

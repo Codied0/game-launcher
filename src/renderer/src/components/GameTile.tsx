@@ -1,4 +1,5 @@
 import type { Game } from '../../../shared/types'
+import { getInputMode } from '../input/mode'
 
 interface Props {
   game: Game
@@ -15,7 +16,10 @@ export function GameTile({ game, focusId, onFocus, onOpen }: Props): React.JSX.E
       data-focus-id={focusId}
       data-game-id={game.id}
       onFocus={() => onFocus(game)}
-      onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
+      onMouseEnter={(e) => {
+        // Nur bei echter Mausbedienung – sonst würde Scrollen unter dem ruhenden Zeiger den Fokus stehlen
+        if (getInputMode() === 'mouse') e.currentTarget.focus({ preventScroll: true })
+      }}
       onClick={() => onOpen(game)}
     >
       {game.cover ? (

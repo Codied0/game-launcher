@@ -1,4 +1,5 @@
 import { dispatch, type Action } from './bus'
+import { initInputMode, setInputMode } from './mode'
 
 // Standard-Belegung der Gamepad-API (Xbox-Layout; PlayStation entsprechend)
 const BUTTONS: Record<number, Action> = {
@@ -63,7 +64,7 @@ function poll(): void {
     if (!pressedAt.has(a)) {
       pressedAt.set(a, now)
       lastRepeat.set(a, now)
-      document.body.classList.add('pad-mode')
+      setInputMode('pad')
       dispatch(a)
     } else if (REPEATABLE.has(a) && now - pressedAt.get(a)! > FIRST_DELAY && now - lastRepeat.get(a)! > REPEAT_EVERY) {
       lastRepeat.set(a, now)
@@ -76,31 +77,50 @@ function poll(): void {
   requestAnimationFrame(poll)
 }
 
+/** Tastatur-Belegung (nach e.key, damit sie auf QWERTZ und QWERTY gleich ist). */
 const KEYS: Record<string, Action> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  Enter: 'a',
-  Escape: 'b',
-  Backspace: 'b',
-  KeyF: 'y',
-  KeyO: 'x',
-  KeyQ: 'lb',
-  KeyE: 'rb',
-  Tab: 'start',
-  F1: 'start'
+  arrowup: 'up',
+  arrowdown: 'down',
+  arrowleft: 'left',
+  arrowright: 'right',
+  enter: 'a',
+  escape: 'b',
+  backspace: 'b',
+  x: 'x',
+  y: 'y',
+  q: 'lb',
+  e: 'rb',
+  tab: 'start',
+  f1: 'start'
+}
+
+/** Anzeige der Tasten in den Hinweisen. */
+export const KEY_LABELS: Partial<Record<Action, string>> = {
+  a: 'Enter',
+  b: 'Esc',
+  x: 'X',
+  y: 'Y',
+  lb: 'Q',
+  rb: 'E',
+  start: 'Tab'
 }
 
 export function startInput(): void {
+  initInputMode()
   requestAnimationFrame(poll)
   window.addEventListener('keydown', (e) => {
-    // Texteingabe in der Bildschirmtastatur behandelt Tasten selbst
-    if ((e.target as HTMLElement)?.closest?.('[data-text-capture]')) return
-    const a = KEYS[e.code] ?? KEYS[e.key]
+    if (e.ctrlKey || e.altKey || e.metaKey) return
+    const a = KEYS[e.key.toLowerCase()]
     if (!a) return
     e.preventDefault()
+    setInputMode('keyboard')
     dispatch(a)
   })
-  window.addEventListener('mousemove', () => document.body.classList.remove('pad-mode'))
+  // Maus-Zurück-Taste
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 3) {
+      e.preventDefault()
+      dispatch('b')
+    }
+  })
 }

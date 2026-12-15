@@ -95,7 +95,7 @@ export function App(): React.JSX.Element {
     <UiContext.Provider value={ui}>
       <div className="bg" style={{ backgroundImage: background ? `url("${background}")` : undefined }} />
       <div className="bg-shade" />
-      <TopBar running={running} onRunningClick={() => setShowRunning(true)} />
+      <TopBar running={running} canGoBack={page.name !== 'home'} onRunningClick={() => setShowRunning(true)} />
 
       {page.name === 'home' && (
         <Home games={games} loading={loading} onOpen={openGame} onBackground={bg} onSettings={() => setPage({ name: 'settings' })} />

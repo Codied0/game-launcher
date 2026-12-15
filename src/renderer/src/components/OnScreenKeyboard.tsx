@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useInputMode } from '../input/mode'
+import { Hints } from './Hints'
 import { Modal } from './Modal'
 
 const ROWS = [
@@ -24,17 +26,24 @@ export function OnScreenKeyboard({ title, initial = '', secret, onDone }: Props)
   const [value, setValue] = useState(initial)
   const [shift, setShift] = useState(false)
   const [reveal, setReveal] = useState(!secret)
+  const mode = useInputMode()
   const valueRef = useRef(value)
   valueRef.current = value
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
 
   const type = (s: string): void => setValue((v) => v + s)
   const backspace = (): void => setValue((v) => v.slice(0, -1))
 
-  // Physische Tastatur
+  // Physische Tastatur: Tippen schreibt direkt, Enter = Fertig
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.altKey || e.metaKey) return
-      if (e.key.length === 1) {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        e.stopPropagation()
+        doneRef.current(valueRef.current)
+      } else if (e.key.length === 1) {
         e.preventDefault()
         e.stopPropagation()
         type(e.key)
@@ -108,13 +117,23 @@ export function OnScreenKeyboard({ title, initial = '', secret, onDone }: Props)
           </button>
         </div>
       </div>
-      <div className="hints small">
-        <span><b className="btn-x">X</b> Löschen</span>
-        <span><b className="btn-y">Y</b> Leerzeichen</span>
-        <span><b className="btn-lb">LB</b> Umschalt</span>
-        <span><b className="btn-start">≡</b> Fertig</span>
-        <span><b className="btn-b">B</b> Abbrechen</span>
-      </div>
+      <Hints
+        className="small"
+        items={
+          mode === 'keyboard'
+            ? [
+                { action: 'a', label: 'Fertig', key: 'Enter' },
+                { action: 'b', label: 'Abbrechen' }
+              ]
+            : [
+                { action: 'x', label: 'Löschen' },
+                { action: 'y', label: 'Leerzeichen' },
+                { action: 'lb', label: 'Umschalt' },
+                { action: 'start', label: 'Fertig' },
+                { action: 'b', label: 'Abbrechen' }
+              ]
+        }
+      />
     </Modal>
   )
 }

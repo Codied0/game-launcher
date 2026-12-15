@@ -2,6 +2,7 @@ import { shell } from 'electron'
 import { execFile, spawn } from 'node:child_process'
 import path from 'node:path'
 import type { RunningState, ScannedGame } from '../shared/types'
+import { loadSettings } from './store'
 import { isInside } from './util'
 import { ProcessWatcher, type WatchSnapshot } from './watcher'
 
@@ -25,7 +26,9 @@ export interface LauncherHooks {
 
 let session: Session | null = null
 let hooks: LauncherHooks
-const watcher = new ProcessWatcher(onSnapshot, () => hooks.restore())
+const watcher = new ProcessWatcher(onSnapshot, () => {
+  if (loadSettings().returnCombo) hooks.restore()
+})
 
 export function initLauncher(h: LauncherHooks): void {
   hooks = h

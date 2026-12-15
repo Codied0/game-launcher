@@ -16,15 +16,19 @@ Vollbild-Spielebibliothek für den PC, gedacht fürs Sofa: zeigt nur **installie
 
 ## Steuerung
 
-| Controller | Tastatur | Aktion |
-|---|---|---|
-| Steuerkreuz / linker Stick | Pfeiltasten | Navigieren |
-| A | Enter | Auswählen / Details |
-| B | Esc | Zurück |
-| X | O | Sofort spielen |
-| Y | F | Favorit |
-| LB / RB | Q / E | Filter wechseln |
-| Start | Tab / F1 | Menü |
+Controller, Tastatur und Maus funktionieren gleichzeitig. Die Tastenhinweise passen sich an das zuletzt benutzte Gerät an. Bei Mausbedienung werden sie ausgeblendet, stattdessen gibt es „Zurück“- und Menü-Schaltflächen.
+
+| Controller | Tastatur | Maus | Aktion |
+|---|---|---|---|
+| Steuerkreuz / linker Stick | Pfeiltasten | Zeigen | Navigieren |
+| A | Enter | Klick | Auswählen / Details |
+| B | Esc / Rücktaste | Zurück-Taste / „← Zurück“ | Zurück |
+| X | X | – | Sofort spielen |
+| Y | Y | – | Favorit |
+| LB / RB | Q / E | Filter anklicken | Filter wechseln |
+| Start | Tab / F1 | ☰ | Menü |
+
+Die Rückkehr-Kombination (Select + Start während eines Spiels) lässt sich in den Einstellungen ausschalten.
 
 ## Entwicklung
 

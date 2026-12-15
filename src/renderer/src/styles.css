@@ -159,6 +159,23 @@ button:focus {
   font-size: 16px;
 }
 
+.update-pill {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.menu-item.update {
+  background: linear-gradient(135deg, rgba(79, 140, 255, 0.28), rgba(124, 92, 255, 0.28));
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* ---------- Seiten ---------- */
 .page {
   position: fixed;

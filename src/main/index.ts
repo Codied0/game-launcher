@@ -8,10 +8,14 @@ import { handleCoverProtocol, registerCoverScheme, resetOnlineAttempts } from '.
 import { getRunning, initLauncher, killRunning, launchGame, stopLauncher } from './launcher'
 import { getGames, getScanned, onLibraryChanged, rebuild, rescan } from './library'
 import { flushSettings, isFirstRun, loadSettings, saveSettings } from './store'
+import { checkForUpdates, getUpdateState, initUpdater, installUpdate } from './updater'
 
 registerCoverScheme()
 
-if (!app.requestSingleInstanceLock()) {
+// Diagnose-Aufrufe laufen neben einem gestarteten Launcher, ohne ihn nach vorne zu holen
+const DIAGNOSTIC = ['--list-games', '--screenshot', '--update-check'].some((f) => process.argv.includes(f))
+
+if (!DIAGNOSTIC && !app.requestSingleInstanceLock()) {
   app.quit()
   process.exit(0)
 }
@@ -161,6 +165,13 @@ function registerIpc(): void {
   })
   ipcMain.handle('app:quit', () => app.quit())
   ipcMain.handle('app:isPackaged', () => app.isPackaged)
+  ipcMain.handle('update:get', () => getUpdateState())
+  ipcMain.handle('update:check', () => checkForUpdates())
+  ipcMain.handle('update:install', () => {
+    stopLauncher()
+    flushSettings()
+    installUpdate()
+  })
 }
 
 app.on('second-instance', () => restoreWindow())
@@ -172,6 +183,20 @@ app.whenReady().then(async () => {
     for (const g of games) console.log(`[${g.source}] ${g.name} | cover:${g.cover ? 'ja' : 'nein'} hero:${g.hero ? 'ja' : 'nein'} | ${g.launch.target}`)
     console.log(`${games.length} Spiele`)
     app.exit(0)
+    return
+  }
+
+  // Diagnose: Update-Prüfung ohne Fenster (lädt, installiert aber nie)
+  if (process.argv.includes('--update-check')) {
+    initUpdater(
+      (s) => {
+        console.log(JSON.stringify(s))
+        if (s.status === 'none' || s.status === 'ready' || s.status === 'error') app.exit(0)
+      },
+      { diagnostic: true }
+    )
+    console.log(`Version ${app.getVersion()}, prüfe …`)
+    void checkForUpdates()
     return
   }
 
@@ -217,6 +242,7 @@ app.whenReady().then(async () => {
 
   createWindow()
   void rescan()
+  initUpdater((s) => send('update:state', s))
 })
 
 app.on('before-quit', () => {

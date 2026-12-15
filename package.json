@@ -1,7 +1,7 @@
 {
   "name": "game-launcher",
   "productName": "Game Launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vollbild-Spielebibliothek mit Controller-Steuerung fuer alle installierten Spiele",
   "main": "./out/main/index.js",
   "author": "Codied0",
@@ -13,7 +13,8 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "icon": "node scripts/make-icon.mjs",
-    "dist": "electron-vite build && electron-builder --win"
+    "dist": "electron-vite build && electron-builder --win --publish never",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -27,5 +28,8 @@
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

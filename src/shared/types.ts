@@ -82,6 +82,16 @@ export interface FsListing {
 
 export type PowerAction = 'shutdown' | 'restart'
 
+export interface UpdateState {
+  status: 'idle' | 'checking' | 'none' | 'downloading' | 'ready' | 'error'
+  /** Installierte Version */
+  current: string
+  /** Neue Version, falls gefunden */
+  version?: string
+  progress?: number
+  error?: string
+}
+
 export interface LauncherApi {
   getGames(): Promise<Game[]>
   rescan(): Promise<Game[]>
@@ -98,6 +108,10 @@ export interface LauncherApi {
   power(action: PowerAction): Promise<void>
   quit(): Promise<void>
   isPackaged(): Promise<boolean>
+  getUpdateState(): Promise<UpdateState>
+  checkForUpdates(): Promise<UpdateState>
+  installUpdate(): Promise<void>
+  onUpdateState(cb: (state: UpdateState) => void): () => void
   onGamesUpdated(cb: (games: Game[]) => void): () => void
   onRunningChanged(cb: (state: RunningState | null) => void): () => void
 }

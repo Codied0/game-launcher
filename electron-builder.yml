@@ -6,6 +6,11 @@ directories:
 files:
   - out/**
   - package.json
+# Quelle für Auto-Updates (erzeugt dist/latest.yml, das mit ins Release muss)
+publish:
+  provider: github
+  owner: Codied0
+  repo: game-launcher
 win:
   target:
     - nsis

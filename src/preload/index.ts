@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { Game, LauncherApi, RunningState } from '../shared/types'
+import type { Game, LauncherApi, RunningState, UpdateState } from '../shared/types'
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, value: T): void => cb(value)
@@ -23,6 +23,10 @@ const api: LauncherApi = {
   power: (action) => ipcRenderer.invoke('system:power', action),
   quit: () => ipcRenderer.invoke('app:quit'),
   isPackaged: () => ipcRenderer.invoke('app:isPackaged'),
+  getUpdateState: () => ipcRenderer.invoke('update:get'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdateState: (cb) => subscribe<UpdateState>('update:state', cb),
   onGamesUpdated: (cb) => subscribe<Game[]>('games:updated', cb),
   onRunningChanged: (cb) => subscribe<RunningState | null>('game:state', cb)
 }

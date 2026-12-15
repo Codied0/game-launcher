@@ -13,6 +13,8 @@ export interface UiApi {
   pickPath(mode: 'dir' | 'exe' | 'image', title: string): Promise<string | null>
   confirm(text: string, confirmLabel?: string): Promise<boolean>
   toast(text: string): void
+  /** Fragt nach und installiert ein heruntergeladenes Update (Launcher startet neu). */
+  installUpdate(): Promise<void>
 }
 
 export const UiContext = createContext<UiApi>(null as unknown as UiApi)

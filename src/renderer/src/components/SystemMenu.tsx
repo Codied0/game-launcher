@@ -1,4 +1,5 @@
 import { useUi } from '../ui'
+import { useUpdateState } from '../update'
 import { Modal } from './Modal'
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 export function SystemMenu({ onClose, onSettings }: Props): React.JSX.Element {
   const ui = useUi()
+  const update = useUpdateState()
   const run = (fn: () => unknown) => () => {
     onClose()
     fn()
@@ -19,7 +21,12 @@ export function SystemMenu({ onClose, onSettings }: Props): React.JSX.Element {
   return (
     <Modal title="Menü" className="system-menu" onClose={onClose} onAction={(a) => (a === 'start' ? (onClose(), true) : false)}>
       <div className="menu-list">
-        <button data-focusable data-autofocus className="menu-item" onClick={run(async () => {
+        {update?.status === 'ready' && (
+          <button data-focusable data-autofocus className="menu-item update" onClick={run(() => ui.installUpdate())}>
+            ⬆ Update auf Version {update.version} installieren
+          </button>
+        )}
+        <button data-focusable data-autofocus={update?.status !== 'ready' ? '' : undefined} className="menu-item" onClick={run(async () => {
           ui.toast('Suche nach Spielen …')
           const games = await window.api.rescan()
           ui.toast(`${games.length} Spiele gefunden`)

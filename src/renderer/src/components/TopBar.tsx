@@ -7,12 +7,14 @@ import { useInputMode } from '../input/mode'
 interface Props {
   running: RunningState | null
   canGoBack: boolean
+  updateVersion?: string
   onRunningClick: () => void
+  onUpdateClick: () => void
 }
 
 const noFocus = (e: React.MouseEvent): void => e.preventDefault()
 
-export function TopBar({ running, canGoBack, onRunningClick }: Props): React.JSX.Element {
+export function TopBar({ running, canGoBack, updateVersion, onRunningClick, onUpdateClick }: Props): React.JSX.Element {
   const [now, setNow] = useState(new Date())
   const [pad, setPad] = useState(false)
   const mode = useInputMode()
@@ -37,6 +39,11 @@ export function TopBar({ running, canGoBack, onRunningClick }: Props): React.JSX
         </div>
       </div>
       <div className="topbar-right">
+        {updateVersion && (
+          <button className="update-pill" onMouseDown={noFocus} onClick={onUpdateClick} tabIndex={-1} title="Update installieren">
+            ⬆ Update {updateVersion}
+          </button>
+        )}
         {running && (
           <button className="running-pill" onMouseDown={noFocus} onClick={onRunningClick} tabIndex={-1}>
             ● {running.name}

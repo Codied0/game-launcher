@@ -11,6 +11,7 @@ import { GameDetail } from './pages/GameDetail'
 import { Home } from './pages/Home'
 import { Settings } from './pages/Settings'
 import { UiContext, type KeyboardRequest, type UiApi } from './ui'
+import { useUpdateState } from './update'
 
 type Page = { name: 'home' } | { name: 'detail'; id: string; from: 'home' | 'settings' } | { name: 'settings' }
 
@@ -62,8 +63,21 @@ export function App(): React.JSX.Element {
     }
   }, [])
 
+  const update = useUpdateState()
+  const runningRef = useRef(running)
+  runningRef.current = running
+
   const ui = useMemo<UiApi>(
     () => ({
+      installUpdate: async () => {
+        const r = runningRef.current
+        const text = r
+          ? `Update installieren? Der Launcher startet neu. „${r.name}“ läuft weiter, wird danach aber nicht mehr überwacht.`
+          : 'Update jetzt installieren? Der Launcher startet danach automatisch neu.'
+        if (await new Promise<boolean>((resolve) => setConfirm({ req: { text, label: 'Installieren' }, resolve }))) {
+          void window.api.installUpdate()
+        }
+      },
       prompt: (req) => new Promise((resolve) => setKeyboard({ req, resolve })),
       pickPath: (mode, title) => new Promise((resolve) => setPicker({ req: { mode, title }, resolve })),
       confirm: (text, label = 'OK') => new Promise((resolve) => setConfirm({ req: { text, label }, resolve })),
@@ -75,6 +89,15 @@ export function App(): React.JSX.Element {
     }),
     []
   )
+
+  // Einmal Bescheid geben, sobald ein Update bereitliegt
+  const announced = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (update?.status === 'ready' && announced.current !== update.version) {
+      announced.current = update.version
+      ui.toast(`Update ${update.version} ist bereit – installieren über das Menü`)
+    }
+  }, [update, ui])
 
   // Globale Tasten (unterste Ebene)
   useInput((a) => {
@@ -95,7 +118,13 @@ export function App(): React.JSX.Element {
     <UiContext.Provider value={ui}>
       <div className="bg" style={{ backgroundImage: background ? `url("${background}")` : undefined }} />
       <div className="bg-shade" />
-      <TopBar running={running} canGoBack={page.name !== 'home'} onRunningClick={() => setShowRunning(true)} />
+      <TopBar
+        running={running}
+        canGoBack={page.name !== 'home'}
+        updateVersion={update?.status === 'ready' ? update.version : undefined}
+        onRunningClick={() => setShowRunning(true)}
+        onUpdateClick={() => void ui.installUpdate()}
+      />
 
       {page.name === 'home' && (
         <Home games={games} loading={loading} onOpen={openGame} onBackground={bg} onSettings={() => setPage({ name: 'settings' })} />

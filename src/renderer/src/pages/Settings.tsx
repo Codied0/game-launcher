@@ -4,6 +4,7 @@ import { Hints } from '../components/Hints'
 import { useInput } from '../input/bus'
 import { focusFirst } from '../input/focus'
 import { useUi } from '../ui'
+import { describeUpdate, useUpdateState } from '../update'
 
 interface Props {
   games: Game[]
@@ -15,6 +16,7 @@ export function Settings({ games, onBack, onOpenGame }: Props): React.JSX.Elemen
   const ui = useUi()
   const [s, setS] = useState<SettingsData | null>(null)
   const [packaged, setPackaged] = useState(true)
+  const update = useUpdateState()
 
   useEffect(() => {
     void window.api.getSettings().then(setS)
@@ -134,6 +136,33 @@ export function Settings({ games, onBack, onOpenGame }: Props): React.JSX.Elemen
             <button data-focusable className={`toggle ${s.returnCombo ? 'on' : ''}`} onClick={() => save({ returnCombo: !s.returnCombo })}>
               {s.returnCombo ? 'An' : 'Aus'}
             </button>
+          </div>
+        </section>
+
+        <section className="card">
+          <h3>Updates</h3>
+          <p className="muted">
+            Neue Versionen werden automatisch geladen und beim nächsten Beenden installiert.
+          </p>
+          <div className="setting-row">
+            <span>
+              Version {update?.current || '–'}
+              {update && update.status !== 'idle' && <span className="muted"> · {describeUpdate(update)}</span>}
+            </span>
+            {update?.status === 'ready' ? (
+              <button data-focusable className="btn small primary" onClick={() => ui.installUpdate()}>
+                Jetzt installieren
+              </button>
+            ) : (
+              <button
+                data-focusable
+                className="btn small"
+                disabled={update?.status === 'checking' || update?.status === 'downloading'}
+                onClick={() => window.api.checkForUpdates()}
+              >
+                Nach Updates suchen
+              </button>
+            )}
           </div>
         </section>
 

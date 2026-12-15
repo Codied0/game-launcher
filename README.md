@@ -44,12 +44,21 @@ npm run typecheck
 npm run dist              # erstellt dist/GameLauncher-Setup-<version>.exe
 ```
 
+### Neue Version veröffentlichen (Auto-Update)
+
+Installierte Launcher ab 0.2.0 prüfen beim Start und alle 6 Stunden die GitHub-Releases. Neue Versionen laden sie im Hintergrund und installieren sie beim Beenden oder über Menü → „Update installieren“.
+
+1. `version` in `package.json` erhöhen
+2. `npm run dist`
+3. `npm run release -- "Was ist neu"` – lädt Installer, `.blockmap` und `latest.yml` als GitHub-Release hoch
+
 Diagnose ohne Fenster:
 
 ```bash
 npm run build
 npx electron . --list-games                 # erkannte Spiele auflisten
 npx electron . --screenshot bild.png        # Oberfläche unsichtbar rendern
+"dist/win-unpacked/Game Launcher.exe" --update-check   # Update-Prüfung (lädt, installiert nie)
 ```
 
 ## Aufbau

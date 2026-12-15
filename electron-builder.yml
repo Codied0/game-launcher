@@ -1,0 +1,19 @@
+appId: de.codied0.gamelauncher
+productName: Game Launcher
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+win:
+  target:
+    - nsis
+  icon: build/icon.ico
+nsis:
+  artifactName: GameLauncher-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Game Launcher

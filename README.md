@@ -2,6 +2,8 @@
 
 Vollbild-Spielebibliothek für den PC, gedacht fürs Sofa: zeigt nur **installierte** Spiele und lässt sich komplett mit dem Controller bedienen.
 
+**[⬇ Installer herunterladen](https://github.com/Codied0/game-launcher/releases/latest)** (Windows 10/11)
+
 ## Funktionen
 
 - **Automatische Erkennung:** Steam (alle Bibliotheken), Epic Games, GOG, Ubisoft Connect

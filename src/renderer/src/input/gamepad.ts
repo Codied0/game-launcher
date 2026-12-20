@@ -1,4 +1,5 @@
 import { dispatch, type Action } from './bus'
+import { scrollFocusArea } from './focus'
 import { initInputMode, setInputMode } from './mode'
 
 // Standard-Belegung der Gamepad-API (Xbox-Layout; PlayStation entsprechend)
@@ -56,6 +57,12 @@ function poll(): void {
       if (x < -STICK) down.add('left')
       if (y > STICK) down.add('down')
       if (y < -STICK) down.add('up')
+      // Rechter Stick: frei scrollen
+      const ry = pad.axes[3] ?? 0
+      if (Math.abs(ry) > 0.25) {
+        setInputMode('pad')
+        scrollFocusArea(Math.sign(ry) * (Math.abs(ry) - 0.25) * 30)
+      }
     }
   }
 

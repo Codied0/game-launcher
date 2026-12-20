@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SOURCE_LABELS, type Game, type Source } from '../../../shared/types'
 import { GameTile } from '../components/GameTile'
 import { Glyph } from '../components/Glyph'
@@ -65,6 +65,24 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
     })
     return () => cancelAnimationFrame(t)
   }, [list.length, recent.length])
+
+  // Mausrad über der Zeile „Zuletzt gespielt“ scrollt nur seitwärts (passt sie ganz aufs Bild, scrollt die Seite)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const hasRow = filter === 'all' && recent.length > 0
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+    const onWheel = (e: WheelEvent): void => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return // Touchpad wischt schon seitwärts
+      const max = row.scrollWidth - row.clientWidth
+      if (max <= 0) return
+      // Auch am Ende der Zeile nicht an die Seite weitergeben – sonst springt sie nach unten
+      e.preventDefault()
+      row.scrollBy({ left: e.deltaY * (e.deltaMode === 1 ? 80 : 3), behavior: 'smooth' })
+    }
+    row.addEventListener('wheel', onWheel, { passive: false })
+    return () => row.removeEventListener('wheel', onWheel)
+  }, [hasRow])
 
   const background = focused?.hero ?? focused?.cover
   useEffect(() => {
@@ -139,7 +157,7 @@ export function Home({ games, loading, onOpen, onBackground, onSettings }: Props
           {filter === 'all' && recent.length > 0 && (
             <section>
               <h3 className="section-title">Zuletzt gespielt</h3>
-              <div className="row">
+              <div className="row" ref={rowRef}>
                 {recent.map((g) => (
                   <GameTile key={g.id} game={g} focusId={`recent:${g.id}`} onFocus={onFocusTile('recent')} onOpen={onOpen} />
                 ))}

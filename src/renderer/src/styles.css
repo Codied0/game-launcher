@@ -315,8 +315,10 @@ button:focus {
   display: flex;
   gap: 22px;
   overflow-x: auto;
-  padding: 14px 14px 18px;
-  margin: 0 -14px;
+  overflow-y: hidden;
+  /* unten Platz für den Spielnamen unter der vergrößerten Kachel */
+  padding: 20px 18px 50px;
+  margin: -6px -18px -20px;
   scrollbar-width: none;
 }
 
@@ -331,8 +333,9 @@ button:focus {
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--tile-w), 1fr));
-  gap: 26px 22px;
-  padding: 14px 0;
+  /* Zeilenabstand groß genug für den Spielnamen unter der vergrößerten Kachel */
+  gap: 54px 22px;
+  padding: 14px 0 40px;
 }
 
 .tile {

@@ -1,7 +1,7 @@
 {
   "name": "game-launcher",
   "productName": "Game Launcher",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Vollbild-Spielebibliothek mit Controller-Steuerung fuer alle installierten Spiele",
   "main": "./out/main/index.js",
   "author": "Codied0",

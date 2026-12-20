@@ -21,10 +21,37 @@ export function focusFirst(preferId?: string | null): void {
   focusEl(preferred ?? scope.querySelector<HTMLElement>('[data-autofocus]') ?? items[0])
 }
 
+/** Der nächste vertikal scrollbare Container eines Elements. */
+function scrollParent(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement ?? null; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return null
+}
+
 function focusEl(el: HTMLElement | undefined | null): void {
   if (!el) return
   el.focus({ preventScroll: true })
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  // Liegt das Element in einer Karte (Einstellungen), möglichst die ganze Karte zeigen,
+  // damit auch Text ohne Schaltfläche sichtbar wird
+  const card = el.closest<HTMLElement>('.card')
+  const parent = scrollParent(el)
+  const target = card && parent && card.offsetHeight < parent.clientHeight - 80 ? card : el
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+}
+
+/** Scrollt den Bereich um das fokussierte Element (bzw. den ersten scrollbaren im Fokusbereich). */
+export function scrollFocusArea(dy: number, smooth = false): void {
+  const cur = document.activeElement as HTMLElement | null
+  let box = cur && currentScope().contains(cur) ? scrollParent(cur) : null
+  if (!box) {
+    box = [...currentScope().querySelectorAll<HTMLElement>('*')].find((e) => {
+      const oy = getComputedStyle(e).overflowY
+      return (oy === 'auto' || oy === 'scroll') && e.scrollHeight > e.clientHeight
+    }) ?? null
+  }
+  box?.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'instant' })
 }
 
 /** Räumliche Navigation: das nächste Element in der gewünschten Richtung. */
@@ -75,7 +102,12 @@ export function moveFocus(dir: Direction): void {
       best = el
     }
   }
-  focusEl(best)
+  if (best) return focusEl(best)
+  // Kein Element mehr in dieser Richtung: restlichen Inhalt (z. B. Text am Seitenende) zeigen
+  if (dir === 'up' || dir === 'down') {
+    const box = scrollParent(cur)
+    if (box) box.scrollBy({ top: (dir === 'down' ? 1 : -1) * box.clientHeight * 0.6, behavior: 'smooth' })
+  }
 }
 
 export function activateFocused(): void {
